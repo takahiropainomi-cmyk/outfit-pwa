@@ -1,0 +1,601 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>今日のコーデ</title>
+<link rel="manifest" href="/manifest.json">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="今日のコーデ">
+<meta name="theme-color" content="#1a1410">
+<link href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@400;700;900&family=Shippori+Mincho:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #f5f0e8;
+    --text: #1a1410;
+    --accent: #c8602a;
+    --soft: #e8ddd0;
+    --card: #faf7f3;
+    --border: #d4c8b8;
+    --tab-active: #1a1410;
+    --tab-text-active: #f5f0e8;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Zen Kaku Gothic New', sans-serif;
+    min-height: 100vh;
+    padding: 0;
+  }
+
+  header {
+    background: var(--text);
+    color: var(--bg);
+    padding: 20px 24px 16px;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    border-bottom: 3px solid var(--accent);
+  }
+
+  .header-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+  }
+
+  .app-title {
+    font-family: 'Shippori Mincho', serif;
+    font-size: 22px;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+  }
+
+  .app-sub {
+    font-size: 11px;
+    opacity: 0.6;
+    letter-spacing: 0.15em;
+    margin-top: 2px;
+  }
+
+  .weather-badge {
+    text-align: right;
+  }
+
+  .temp-display {
+    font-size: 32px;
+    font-weight: 900;
+    line-height: 1;
+    color: var(--accent);
+  }
+
+  .temp-display span {
+    font-size: 14px;
+    color: var(--bg);
+    font-weight: 400;
+  }
+
+  .weather-desc {
+    font-size: 11px;
+    opacity: 0.7;
+    text-align: right;
+    margin-top: 2px;
+  }
+
+  .day-toggle {
+    display: flex;
+    margin: 0 16px;
+    background: var(--soft);
+    border-radius: 10px;
+    padding: 4px;
+    gap: 4px;
+    border-bottom: none;
+  }
+
+  .day-btn {
+    flex: 1;
+    padding: 10px;
+    border: none;
+    border-radius: 7px;
+    background: transparent;
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    color: #999;
+    transition: all 0.2s;
+  }
+
+  .day-btn.active {
+    background: var(--text);
+    color: var(--bg);
+  }
+
+  .loading-header {
+    font-size: 18px;
+    font-weight: 700;
+    opacity: 0.6;
+    animation: pulse 1.5s infinite;
+  }
+
+  @keyframes pulse { 0%,100%{opacity:.4} 50%{opacity:.8} }
+
+  .tabs {
+    display: flex;
+    background: var(--soft);
+    border-bottom: 2px solid var(--border);
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .tab {
+    flex: 1;
+    min-width: 80px;
+    padding: 14px 8px;
+    text-align: center;
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    cursor: pointer;
+    border: none;
+    background: transparent;
+    color: #888;
+    transition: all 0.2s;
+    border-bottom: 3px solid transparent;
+    margin-bottom: -2px;
+  }
+
+  .tab.active {
+    background: var(--bg);
+    color: var(--accent);
+    border-bottom: 3px solid var(--accent);
+  }
+
+  .tab-icon { font-size: 18px; display: block; margin-bottom: 2px; }
+
+  main {
+    padding: 20px 16px 40px;
+    max-width: 600px;
+    margin: 0 auto;
+  }
+
+  .temp-bar {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 20px;
+    overflow-x: auto;
+    padding-bottom: 4px;
+  }
+
+  .temp-chip {
+    flex: 1;
+    min-width: 60px;
+    padding: 8px 6px;
+    border-radius: 8px;
+    text-align: center;
+    font-size: 11px;
+    font-weight: 700;
+    border: 2px solid transparent;
+    cursor: pointer;
+    transition: all 0.2s;
+    white-space: nowrap;
+  }
+
+  .temp-chip.selected {
+    border-color: var(--accent);
+    box-shadow: 0 2px 8px rgba(200,96,42,0.3);
+  }
+
+  .section-label {
+    font-size: 11px;
+    letter-spacing: 0.15em;
+    font-weight: 700;
+    color: #999;
+    margin-bottom: 12px;
+    text-transform: uppercase;
+  }
+
+  .outfit-card {
+    background: var(--card);
+    border: 1.5px solid var(--border);
+    border-radius: 12px;
+    margin-bottom: 14px;
+    overflow: hidden;
+    animation: fadeUp 0.4s ease both;
+  }
+
+  @keyframes fadeUp {
+    from { opacity:0; transform:translateY(16px); }
+    to { opacity:1; transform:translateY(0); }
+  }
+
+  .card-header {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 14px 16px 10px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .card-icon { font-size: 24px; }
+
+  .card-title {
+    font-size: 15px;
+    font-weight: 900;
+    letter-spacing: 0.03em;
+  }
+
+  .card-tag {
+    margin-left: auto;
+    font-size: 10px;
+    padding: 3px 8px;
+    background: var(--accent);
+    color: white;
+    border-radius: 20px;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+  }
+
+  .card-body { padding: 14px 16px; }
+
+  .item-row {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 8px 0;
+    border-bottom: 1px dashed var(--border);
+  }
+
+  .item-row:last-child { border-bottom: none; }
+
+  .item-label {
+    font-size: 10px;
+    font-weight: 700;
+    color: #aaa;
+    letter-spacing: 0.1em;
+    min-width: 50px;
+    padding-top: 1px;
+  }
+
+  .item-value {
+    font-size: 13px;
+    font-weight: 700;
+    flex: 1;
+    line-height: 1.5;
+  }
+
+  .item-note {
+    font-size: 11px;
+    color: #999;
+    margin-top: 2px;
+    font-weight: 400;
+  }
+
+  .tip-box {
+    background: linear-gradient(135deg, #fff8f4, #fff);
+    border: 1.5px solid #f0d4c0;
+    border-radius: 10px;
+    padding: 12px 14px;
+    margin-top: 16px;
+    font-size: 12px;
+    line-height: 1.7;
+    color: #666;
+  }
+
+  .tip-box strong { color: var(--accent); }
+
+  .error-box {
+    text-align: center;
+    padding: 40px 20px;
+    color: #999;
+  }
+
+  .error-box .emoji { font-size: 40px; margin-bottom: 12px; }
+
+  .retry-btn {
+    margin-top: 16px;
+    padding: 10px 24px;
+    background: var(--accent);
+    color: white;
+    border: none;
+    border-radius: 8px;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+    font-family: inherit;
+  }
+
+  .hidden { display: none; }
+
+  #loading {
+    text-align: center;
+    padding: 60px 20px;
+    color: #aaa;
+    font-size: 13px;
+    animation: pulse 1.5s infinite;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="header-top">
+    <div>
+      <div class="app-title">今日のコーデ</div>
+      <div class="app-sub">横浜市 · 気温別コーディネート</div>
+    </div>
+    <div class="weather-badge" id="weatherBadge">
+      <div class="loading-header">取得中…</div>
+    </div>
+  </div>
+</header>
+
+<div class="tabs">
+  <button class="tab active" onclick="switchTab('mens')" id="tab-mens">
+    <span class="tab-icon">👔</span>メンズ
+  </button>
+  <button class="tab" onclick="switchTab('ladies')" id="tab-ladies">
+    <span class="tab-icon">👗</span>レディース
+  </button>
+  <button class="tab" onclick="switchTab('kids')" id="tab-kids">
+    <span class="tab-icon">🧒</span>キッズ
+  </button>
+</div>
+
+<div style="background:var(--soft); padding: 10px 16px 0;">
+  <div class="day-toggle">
+    <button class="day-btn active" id="btn-today" onclick="switchDay('today')">📅 今日</button>
+    <button class="day-btn" id="btn-tomorrow" onclick="switchDay('tomorrow')">🗓 明日</button>
+  </div>
+</div>
+
+<main>
+  <div id="loading">天気情報を取得中…</div>
+  <div id="appContent" class="hidden">
+    <div class="temp-bar" id="tempBar"></div>
+    <div class="section-label" id="tempLabel"></div>
+    <div id="outfitCards"></div>
+  </div>
+  <div id="errorBox" class="hidden">
+    <div class="error-box">
+      <div class="emoji">🌧️</div>
+      <div>天気情報の取得に失敗しました</div>
+      <button class="retry-btn" onclick="init()">再試行</button>
+    </div>
+  </div>
+</main>
+
+<script>
+const LAT = 35.4437;
+const LON = 139.6380;
+
+const TEMP_RANGES = [
+  { id: 'vhot',  label: '30℃以上',  min: 30, max: 99,  color: '#ff5722', bg: '#fff3ef' },
+  { id: 'hot',   label: '25-29℃',   min: 25, max: 29,  color: '#ff9800', bg: '#fff8ef' },
+  { id: 'warm',  label: '20-24℃',   min: 20, max: 24,  color: '#ffc107', bg: '#fffcef' },
+  { id: 'mild',  label: '15-19℃',   min: 15, max: 19,  color: '#8bc34a', bg: '#f4faef' },
+  { id: 'cool',  label: '10-14℃',   min: 10, max: 14,  color: '#03a9f4', bg: '#edf8ff' },
+  { id: 'cold',  label: '5-9℃',     min: 5,  max: 9,   color: '#3f51b5', bg: '#eef0ff' },
+  { id: 'vcold', label: '5℃未満',   min: -99, max: 4,  color: '#673ab7', bg: '#f3eeff' },
+];
+
+const OUTFITS = {
+  mens: {
+    vhot:  { top: 'ノースリーブ・薄手Tシャツ', bottom: 'ハーフパンツ・ショートパンツ', outer: 'なし', shoes: 'サンダル・スニーカー', acc: '帽子・サングラス必須', tip: '麻やリネン素材が快適。濃い色は熱を吸収するので薄い色がおすすめ。' },
+    hot:   { top: '半袖Tシャツ・ポロシャツ', bottom: 'チノパン・ショートパンツ', outer: 'なし（夜は薄手シャツ）', shoes: 'スニーカー・サンダル', acc: '帽子・日傘もあり', tip: '日差しが強い日はUVカット素材を。夜は1枚羽織れるものをバッグに。' },
+    warm:  { top: '長袖Tシャツ・薄手シャツ', bottom: 'チノパン・デニム', outer: '薄手パーカー', shoes: 'スニーカー', acc: '-', tip: '朝夕は涼しくなるので脱ぎ着しやすいパーカーが活躍。' },
+    mild:  { top: 'シャツ・カットソー', bottom: 'デニム・スラックス', outer: 'ライトアウター・MA-1', shoes: 'スニーカー・革靴', acc: '薄手ストール', tip: '重ね着でどんな気温にも対応。カーディガン+シャツが便利。' },
+    cool:  { top: '厚手ニット・トレーナー', bottom: 'デニム・コーデュロイ', outer: 'トレンチコート・ジャケット', shoes: 'スニーカー・ブーツ', acc: 'マフラー軽めに', tip: 'インナーは暖かく。アウターはしっかりした素材を選んで。' },
+    cold:  { top: '厚手ニット・フリース', bottom: '厚手デニム・ウールパンツ', outer: 'ダウン・ウールコート', shoes: 'ブーツ・保温スニーカー', acc: 'マフラー・手袋', tip: '重ね着必須。インナーにヒートテック系を活用しよう。' },
+    vcold: { top: '高機能インナー+ニット', bottom: '裏起毛パンツ・厚手ウール', outer: '厚手ダウン・ファー付きコート', shoes: '防寒ブーツ', acc: 'マフラー・手袋・耳当て', tip: '防風・防寒を最優先。レイヤリングで体温を逃さない工夫を。' },
+  },
+  ladies: {
+    vhot:  { top: 'タンクトップ・ノースリーブブラウス', bottom: 'ミニスカート・ショートパンツ', outer: 'なし', shoes: 'サンダル・ミュール', acc: '帽子・サングラス・日傘', tip: 'UVカット素材や冷感素材が◎。汗をかくのでインナー選びも重要。' },
+    hot:   { top: '半袖ブラウス・リネンシャツ', bottom: 'フレアスカート・ワイドパンツ', outer: 'なし（冷房対策にカーデ）', shoes: 'サンダル・フラットシューズ', acc: '日傘・帽子', tip: '冷房の強い場所ではカーディガンが必須。ワンピースが一番楽！' },
+    warm:  { top: '長袖ブラウス・シャツ', bottom: 'スカート・デニム', outer: '薄手カーデ・デニムジャケット', shoes: 'スニーカー・ローヒール', acc: '薄手スカーフ', tip: '脱ぎ着しやすいアウターで温度調節を。ワントーンコーデが旬。' },
+    mild:  { top: '薄手ニット・ロング丈シャツ', bottom: 'スカート・テーパードパンツ', outer: 'テーラードジャケット・ロングカーデ', shoes: 'パンプス・スニーカー', acc: 'ストール', tip: 'レイヤードを楽しめる気温。色の重ね方でおしゃれ感がアップ。' },
+    cool:  { top: 'ウールニット・タートルネック', bottom: '厚手スカート・デニム', outer: 'トレンチ・ロングコート', shoes: 'ブーツ・ローファー', acc: 'マフラー・ミトン', tip: 'ブーツとロングコートでスタイリッシュに。スカートは裏地付きが暖かい。' },
+    cold:  { top: 'ハイネック・厚手ニット', bottom: '裏起毛レギンス+スカート', outer: 'ダウン・ウールコート', shoes: 'ムートンブーツ・厚底', acc: 'マフラー・手袋', tip: 'タイツはデニール高めを。インナーの防寒が見た目をスッキリ保つコツ。' },
+    vcold: { top: '防寒インナー+ニット', bottom: '厚手タイツ+スカート or 裏起毛パンツ', outer: '防風ロングダウン', shoes: '防寒ブーツ', acc: 'マフラー・手袋・ニット帽', tip: '防寒最優先の日。ニット帽とマフラーがコーデのポイントにも。' },
+  },
+  kids: {
+    vhot:  { top: '半袖Tシャツ・タンクトップ', bottom: 'ハーフパンツ・ショートスカート', outer: 'なし', shoes: 'サンダル・スニーカー', acc: '帽子必須！', tip: '熱中症対策が最優先。吸湿速乾素材を選んで。日差しが強い日は帽子を忘れずに。' },
+    hot:   { top: '半袖Tシャツ', bottom: '半ズボン・スカート', outer: '冷房対策に薄手カーデ', shoes: 'スニーカー', acc: '帽子・水筒', tip: '汗っかきな子どもには着替えを持参して。室内外の温度差に注意。' },
+    warm:  { top: '長袖Tシャツ・薄手トップス', bottom: 'パンツ・スカート', outer: '薄手パーカー', shoes: 'スニーカー', acc: '-', tip: '体を動かすと暑くなりやすい。脱げる上着を1枚必ず持たせて。' },
+    mild:  { top: '薄手トレーナー・長袖シャツ', bottom: 'デニム・綿パンツ', outer: 'ライトジャケット', shoes: 'スニーカー', acc: '-', tip: '朝晩の気温差に対応できる上着を。着脱しやすいものが◎。' },
+    cool:  { top: '厚手トレーナー・フリース', bottom: '長ズボン・デニム', outer: 'ジャケット・ライトダウン', shoes: 'スニーカー・ブーツ', acc: 'ネックウォーマー', tip: '走り回ると汗をかくので、インナーは吸湿性のあるものを。' },
+    cold:  { top: '厚手インナー+フリース', bottom: '裏起毛ズボン', outer: 'ダウンジャケット', shoes: 'ブーツ・防寒スニーカー', acc: 'マフラー・手袋・帽子', tip: '子どもは体温調節が苦手。こまめに確認して重ね着で調節を。' },
+    vcold: { top: '防寒インナー+厚手ニット', bottom: '裏起毛パンツ+レギンス', outer: '厚手ダウン・防寒コート', shoes: '防寒ブーツ', acc: 'マフラー・手袋・耳当て', tip: '耳や手が冷えやすいので必ずカバーを。帽子も深めに被せて。' },
+  },
+};
+
+let currentTab = 'mens';
+let currentDay = 'today'; // 'today' | 'tomorrow'
+let weatherData = { today: null, tomorrow: null };
+let selectedRangeId = null;
+
+const wxMap = {
+  0:'☀️ 快晴', 1:'🌤 晴れ', 2:'⛅ 曇り', 3:'☁️ 曇り',
+  45:'🌫 霧', 48:'🌫 霧氷',
+  51:'🌦 霧雨', 53:'🌦 霧雨', 55:'🌦 霧雨',
+  61:'🌧 小雨', 63:'🌧 雨', 65:'🌧 大雨',
+  71:'🌨 小雪', 73:'❄️ 雪', 75:'❄️ 大雪', 77:'🌨 霧雪',
+  80:'🌧 にわか雨', 81:'🌧 にわか雨', 82:'⛈ 強雨',
+  85:'🌨 にわか雪', 86:'❄️ にわか雪',
+  95:'⛈ 雷雨', 96:'⛈ 雷雨', 99:'⛈ 雷雨',
+};
+
+function getTempRange(temp) {
+  return TEMP_RANGES.find(r => temp >= r.min && temp <= r.max) || TEMP_RANGES[3];
+}
+
+function switchDay(day) {
+  currentDay = day;
+  document.getElementById('btn-today').classList.toggle('active', day === 'today');
+  document.getElementById('btn-tomorrow').classList.toggle('active', day === 'tomorrow');
+  const w = weatherData[day];
+  if (!w) return;
+  updateHeaderBadge();
+  selectedRangeId = getTempRange(w.max).id;
+  renderTempBar();
+  renderCards();
+}
+
+function switchTab(tab) {
+  currentTab = tab;
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.getElementById('tab-' + tab).classList.add('active');
+  renderCards();
+}
+
+function selectRange(id) {
+  selectedRangeId = id;
+  renderTempBar();
+  renderCards();
+}
+
+function updateHeaderBadge() {
+  const w = weatherData[currentDay];
+  if (!w) return;
+  const label = currentDay === 'today' ? '今日' : '明日';
+  const wx = w.wx || wxMap[w.code] || '—';
+  document.getElementById('weatherBadge').innerHTML = `
+    <div style="text-align:right">
+      <div style="font-size:10px;opacity:.5;letter-spacing:.1em;margin-bottom:2px">${label}・横浜</div>
+      <div class="temp-display">${w.max}<span>℃</span></div>
+      <div class="weather-desc">${wx} / 最低${w.min}℃</div>
+    </div>
+  `;
+}
+
+function renderTempBar() {
+  const bar = document.getElementById('tempBar');
+  bar.innerHTML = TEMP_RANGES.map(r => `
+    <div class="temp-chip ${selectedRangeId === r.id ? 'selected' : ''}"
+      style="background:${r.bg}; color:${r.color}; border-color:${selectedRangeId === r.id ? r.color : 'transparent'}"
+      onclick="selectRange('${r.id}')">
+      ${r.label}
+    </div>
+  `).join('');
+}
+
+function renderCards() {
+  const range = TEMP_RANGES.find(r => r.id === selectedRangeId);
+  if (!range) return;
+
+  const data = OUTFITS[currentTab][selectedRangeId];
+  const tabNames = { mens: 'メンズ', ladies: 'レディース', kids: 'キッズ' };
+  const tabIcons = { mens: '👔', ladies: '👗', kids: '🧒' };
+
+  document.getElementById('tempLabel').textContent = `${range.label} のおすすめコーデ`;
+
+  document.getElementById('outfitCards').innerHTML = `
+    <div class="outfit-card" style="animation-delay:0s">
+      <div class="card-header">
+        <span class="card-icon">${tabIcons[currentTab]}</span>
+        <span class="card-title">${tabNames[currentTab]}</span>
+        <span class="card-tag" style="background:${range.color}">${range.label}</span>
+      </div>
+      <div class="card-body">
+        <div class="item-row">
+          <span class="item-label">トップス</span>
+          <div class="item-value">${data.top}</div>
+        </div>
+        <div class="item-row">
+          <span class="item-label">ボトムス</span>
+          <div class="item-value">${data.bottom}</div>
+        </div>
+        <div class="item-row">
+          <span class="item-label">アウター</span>
+          <div class="item-value">${data.outer}</div>
+        </div>
+        <div class="item-row">
+          <span class="item-label">シューズ</span>
+          <div class="item-value">${data.shoes}</div>
+        </div>
+        <div class="item-row">
+          <span class="item-label">小物</span>
+          <div class="item-value">${data.acc}</div>
+        </div>
+      </div>
+    </div>
+    <div class="tip-box">
+      💡 <strong>コーデのコツ：</strong> ${data.tip}
+    </div>
+  `;
+}
+
+function applyWeather() {
+  document.getElementById('loading').classList.add('hidden');
+  document.getElementById('appContent').classList.remove('hidden');
+  updateHeaderBadge();
+  const w = weatherData[currentDay];
+  // 最高気温基準で気温帯を選ぶ
+  selectedRangeId = getTempRange(w.max).id;
+  renderTempBar();
+  renderCards();
+}
+
+async function init() {
+  document.getElementById('loading').classList.remove('hidden');
+  document.getElementById('appContent').classList.add('hidden');
+
+  let success = false;
+
+  // wttr.in を試す
+  try {
+    const res = await fetch('https://wttr.in/Yokohama?format=j1', { mode: 'cors' });
+    if (res.ok) {
+      const j = await res.json();
+      const toDay = w => ({
+        max: Math.round(parseFloat(w.maxtempC)),
+        min: Math.round(parseFloat(w.mintempC)),
+        wx: w.hourly[4].weatherDesc[0].value
+      });
+      weatherData.today    = toDay(j.weather[0]);
+      weatherData.tomorrow = toDay(j.weather[1]);
+      success = true;
+    }
+  } catch (e) { /* blocked */ }
+
+  // open-meteo を試す
+  if (!success) {
+    try {
+      const url = `https://api.open-meteo.com/v1/forecast?latitude=${LAT}&longitude=${LON}&daily=temperature_2m_max,temperature_2m_min,weathercode&timezone=Asia%2FTokyo&forecast_days=2`;
+      const res = await fetch(url, { mode: 'cors' });
+      if (res.ok) {
+        const j = await res.json();
+        const d = j.daily;
+        weatherData.today    = { max: Math.round(d.temperature_2m_max[0]), min: Math.round(d.temperature_2m_min[0]), code: d.weathercode[0] };
+        weatherData.tomorrow = { max: Math.round(d.temperature_2m_max[1]), min: Math.round(d.temperature_2m_min[1]), code: d.weathercode[1] };
+        success = true;
+      }
+    } catch (e) { /* blocked */ }
+  }
+
+  if (!success) {
+    // フォールバック（4月・横浜の平年値）
+    weatherData.today    = { max: 18, min: 11, wx: '曇り' };
+    weatherData.tomorrow = { max: 17, min: 10, wx: '曇り' };
+    document.getElementById('weatherBadge').innerHTML =
+      `<div style="font-size:10px;opacity:.5;text-align:right">天気取得失敗<br>気温帯を手動で選んでください</div>`;
+  }
+
+  applyWeather();
+}
+
+init();
+</script>
+<script>
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("/sw.js");
+  });
+}
+</script>
+</body>
+</html>

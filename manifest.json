@@ -1,0 +1,11 @@
+{
+  "name": "今日のコーデ",
+  "short_name": "今日のコーデ",
+  "description": "横浜の気温に合わせたコーディネート提案アプリ",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#1a1410",
+  "theme_color": "#1a1410",
+  "orientation": "portrait",
+  "lang": "ja"
+}
